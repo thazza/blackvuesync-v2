@@ -73,6 +73,20 @@ install -m 644 \
     "$SOURCE/systemd/blackvue-ha-monitor.service" \
     /etc/systemd/system/
 
+# Failed recording marker cleanup
+
+install -m 755 \
+    "$SOURCE/monitoring/blackvue-failed-cleanup.py" \
+    /usr/local/bin/blackvue-failed-cleanup.py
+
+install -m 644 \
+    "$SOURCE/systemd/blackvue-failed-cleanup.service" \
+    /etc/systemd/system/
+
+install -m 644 \
+    "$SOURCE/systemd/blackvue-failed-cleanup.timer" \
+    /etc/systemd/system/
+
 systemctl daemon-reload
 
 echo

@@ -70,6 +70,20 @@ install -m 644 \
     /etc/systemd/system/blackvue-ha-monitor.service \
     "$DEST/systemd/blackvue-ha-monitor.service"
 
+# Failed recording marker cleanup backup
+
+install -m 755 \
+    /usr/local/bin/blackvue-failed-cleanup.py \
+    "$DEST/monitoring/blackvue-failed-cleanup.py"
+
+install -m 644 \
+    /etc/systemd/system/blackvue-failed-cleanup.service \
+    "$DEST/systemd/blackvue-failed-cleanup.service"
+
+install -m 644 \
+    /etc/systemd/system/blackvue-failed-cleanup.timer \
+    "$DEST/systemd/blackvue-failed-cleanup.timer"
+
 echo "Checking for possible embedded credentials..."
 
 grep -RInE \

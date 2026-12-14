@@ -153,3 +153,38 @@ BlackVue Sync LXC112 Home Assistant device.
 
 Never commit MQTT passwords, BlackVue login credentials,
 authentication tokens or private signing keys.
+
+## Failed recording marker cleanup
+
+Expired BlackVue .failed markers are removed daily
+at 3:00 am Australia/Sydney time.
+
+The retention period is seven days.
+
+The cleanup service uses setpriv to execute as UID
+and GID 1000 without requiring a local user account.
+
+The recordings filesystem must be mounted and UID 1000
+must have appropriate filesystem access.
+
+Verify permissions before enabling automatic deletion.
+
+Dry-run inspection:
+
+    setpriv --reuid=1000 --regid=1000 --clear-groups \
+        /usr/bin/python3 /usr/local/bin/blackvue-failed-cleanup.py
+
+Enable the automatic timer after successful validation:
+
+    systemctl enable --now blackvue-failed-cleanup.timer
+
+Review cleanup logs:
+
+    journalctl -u blackvue-failed-cleanup.service -n 50
+
+The Home Assistant MQTT monitor publishes cleanup
+statistics, execution status and the next scheduled run.
+
+Do not recursively change ownership or permissions
+on the recordings filesystem during recovery.
+

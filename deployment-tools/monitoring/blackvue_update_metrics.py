@@ -111,6 +111,131 @@ def systemd_timestamp(unit, prop):
         return None
 
 
+
+UPDATE_SENSORS.update({
+    'failed_cleanup_last_run': (
+        'Failed Cleanup Last Run', 'sensor', TIMESTAMP
+    ),
+    'failed_cleanup_checked': (
+        'Failed Cleanup Checked', 'sensor', {}
+    ),
+    'failed_cleanup_expired': (
+        'Failed Cleanup Expired', 'sensor', {}
+    ),
+    'failed_cleanup_deleted': (
+        'Failed Cleanup Deleted', 'sensor', {}
+    ),
+    'failed_cleanup_errors': (
+        'Failed Cleanup Errors', 'sensor', {}
+    ),
+    'failed_cleanup_skipped': (
+        'Failed Cleanup Skipped', 'sensor', {}
+    ),
+    'failed_cleanup_successful': (
+        'Failed Cleanup Successful', 'binary_sensor', BINARY
+    ),
+    'failed_cleanup_next_run': (
+        'Failed Cleanup Next Run', 'sensor', TIMESTAMP
+    ),
+    'failed_cleanup_enabled': (
+        'Failed Cleanup Enabled', 'binary_sensor', BINARY
+    ),
+})
+
+
+def cleanup_metrics():
+    result = {
+        key: None for key in UPDATE_SENSORS
+        if key.startswith('failed_cleanup_')
+    }
+
+    service = 'blackvue-failed-cleanup.service'
+    timer = 'blackvue-failed-cleanup.timer'
+
+    result['failed_cleanup_next_run'] = systemd_timestamp(
+        timer, 'NextElapseUSecRealtime'
+    )
+
+    enabled = systemd_property(timer, 'UnitFileState')
+    active = systemd_property(timer, 'ActiveState')
+
+    if enabled and active:
+        result['failed_cleanup_enabled'] = (
+            enabled in ('enabled', 'enabled-runtime')
+            and active == 'active'
+        )
+
+    service_result = systemd_property(service, 'Result')
+    exit_status = systemd_property(service, 'ExecMainStatus')
+    condition = systemd_property(service, 'ConditionResult')
+    active_state = systemd_property(service, 'ActiveState')
+
+    last_start = systemd_timestamp(
+        service, 'ExecMainStartTimestamp'
+    )
+
+    result['failed_cleanup_last_run'] = last_start
+
+    raw = command(
+        'journalctl',
+        '-u', service,
+        '--grep=BLACKVUE_CLEANUP_RESULT=',
+        '-n', '1',
+        '-o', 'cat',
+        '--no-pager'
+    )
+
+    if raw:
+        try:
+            marker = 'BLACKVUE_CLEANUP_RESULT='
+            line = next(
+                line for line in reversed(raw.splitlines())
+                if marker in line
+            )
+
+            data = json.loads(line.split(marker, 1)[1])
+
+            if data.get('mode') == 'delete':
+                timestamp = data.get('timestamp')
+                current_run = True
+
+                if last_start and timestamp:
+                    current_run = (
+                        datetime.fromisoformat(timestamp)
+                        >= datetime.fromisoformat(last_start)
+                    )
+
+                if current_run:
+                    result['failed_cleanup_last_run'] = timestamp
+
+                    for key in (
+                        'checked', 'expired', 'deleted',
+                        'errors', 'skipped'
+                    ):
+                        result['failed_cleanup_' + key] = data.get(key)
+
+                    result['failed_cleanup_successful'] = (
+                        data.get('successful') is True
+                        and service_result == 'success'
+                        and exit_status == '0'
+                    )
+
+        except (ValueError, TypeError, StopIteration):
+            LOG.warning('Unable to parse cleanup result')
+
+    if active_state in ('activating', 'active'):
+        result['failed_cleanup_successful'] = None
+
+    elif (
+        service_result not in (None, 'success')
+        or exit_status not in (None, '0')
+        or condition == 'no'
+    ):
+        result['failed_cleanup_successful'] = False
+
+    return result
+
+
 def update_metrics():
     result = {key: None for key in UPDATE_SENSORS}
 
@@ -276,5 +401,7 @@ def update_metrics():
         'blackvue-prepare-update.timer',
         'NextElapseUSecRealtime'
     )
+
+    result.update(cleanup_metrics())
 
     return result

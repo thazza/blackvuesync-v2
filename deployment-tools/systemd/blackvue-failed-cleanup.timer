@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily BlackVue failed marker cleanup
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 Australia/Sydney
+Persistent=true
+Unit=blackvue-failed-cleanup.service
+
+[Install]
+WantedBy=timers.target

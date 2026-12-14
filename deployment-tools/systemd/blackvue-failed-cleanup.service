@@ -1,0 +1,18 @@
+[Unit]
+Description=BlackVue failed marker cleanup (7-day retention)
+RequiresMountsFor=/recordings
+ConditionPathIsMountPoint=/recordings
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+
+ExecStart=/usr/bin/setpriv --reuid=1000 --regid=1000 --clear-groups /usr/bin/python3 /usr/local/bin/blackvue-failed-cleanup.py --delete --days 7
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/recordings
+PrivateTmp=true
+UMask=0027
