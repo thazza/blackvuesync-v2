@@ -23,6 +23,7 @@ LABEL org.opencontainers.image.authors="Alessandro Colomba (original BlackVue Sy
 LABEL org.opencontainers.image.documentation="https://tekgnosis-net.github.io/blackvuesync-v2/"
 
 RUN apk add --update bash python3 shadow su-exec tzdata \
+    ffmpeg intel-media-driver libva libva-utils \
     && rm -rf /var/cache/apk/* \
     && useradd -UMr dashcam \
     && mkdir -p /config \
@@ -64,6 +65,7 @@ ENV ADDRESS="" \
 
 COPY --chown=dashcam blackvuesync_v2 /app/blackvuesync_v2
 ENV PYTHONPATH=/app
+ENV LIBVA_DRIVER_NAME=iHD
 
 EXPOSE 8080
 
