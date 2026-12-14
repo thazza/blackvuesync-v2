@@ -93,3 +93,26 @@ persistent configuration or Docker images.
 
 The deployment and rollback tools require compatible storage,
 Docker configuration and GPU access on the destination host.
+
+## Automated candidate preparation
+
+The candidate preparation timer runs daily at 6:10 am
+Australia/Sydney time.
+
+    systemctl enable --now blackvue-prepare-update.timer
+
+Additional management commands:
+
+    blackvue prepare
+    blackvue ready
+    blackvue promote
+    blackvue backup-tools
+    blackvue doctor
+    blackvue cleanup
+
+Candidate updates are built in a separate Git worktree,
+tested and uploaded to a dedicated GitHub branch.
+
+Production deployment requires manual approval.
+
+The cleanup command is report-only and does not delete data.

@@ -25,7 +25,12 @@ for script in \
     run-container.sh \
     test-image.sh \
     merge-updates.sh \
-    github-auth.py
+    github-auth.py \
+    prepare-update.sh \
+    promote-update.sh \
+    backup-tools.sh \
+    doctor.sh \
+    cleanup.sh
 do
     install -m 700 \
         "$SOURCE/$script" \
@@ -42,6 +47,14 @@ install -m 644 \
 
 install -m 644 \
     "$SOURCE/systemd/blackvue-update-check.timer" \
+    /etc/systemd/system/
+
+install -m 644 \
+    "$SOURCE/systemd/blackvue-prepare-update.service" \
+    /etc/systemd/system/
+
+install -m 644 \
+    "$SOURCE/systemd/blackvue-prepare-update.timer" \
     /etc/systemd/system/
 
 systemctl daemon-reload
