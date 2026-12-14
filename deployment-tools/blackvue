@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+BASE="/opt/blackvuesync-v2"
+SCRIPTS="$BASE/scripts"
+REPO="$BASE/upstream"
+NAME="blackvuesync-v2"
+
+COMMAND="${1:-help}"
+
+if [[ $# -gt 0 ]]; then
+    shift
+fi
+
+case "$COMMAND" in
+
+    status)
+        echo "=== BlackVue Production Container ==="
+        docker ps -a \
+            --filter "name=^/${NAME}$" \
+            --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}'
+
+        echo
+        echo "=== Running Image ==="
+        docker inspect "$NAME" \
+            --format '{{.Config.Image}}'
+
+        echo
+        echo "=== Git Source ==="
+        git -C "$REPO" status --short --branch
+
+        echo
+        echo "Production source commit:"
+        git -C "$REPO" log -1 --oneline production-custom
+
+        echo
+        echo "=== Automatic Update Timer ==="
+        systemctl list-timers \
+            blackvue-update-check.timer --no-pager
+
+        echo
+        echo "=== Docker Images ==="
+        docker images blackvuesync-v2
+
+        echo
+        echo "=== Previous Production Containers ==="
+        docker ps -a \
+            --filter "name=blackvuesync-v2-previous-" \
+            --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}'
+        ;;
+
+    check)
+        exec "$SCRIPTS/check-updates.sh"
+        ;;
+
+    update)
+        exec "$SCRIPTS/merge-updates.sh"
+        ;;
+
+    build)
+        exec "$SCRIPTS/build-image.sh"
+        ;;
+
+    test)
+        exec "$SCRIPTS/test-image.sh" "$@"
+        ;;
+
+    deploy)
+        exec "$SCRIPTS/deploy.sh" "$@"
+        ;;
+
+    rollback)
+        exec "$SCRIPTS/rollback.sh"
+        ;;
+
+    push)
+        cd "$REPO"
+
+        if [[ "$(git branch --show-current)" != "production-custom" ]]; then
+            echo "ERROR: Switch to production-custom first."
+            exit 1
+        fi
+
+        exec git push fork production-custom
+        ;;
+
+    logs)
+        exec docker logs --tail 100 -f "$NAME"
+        ;;
+
+    restart)
+        exec docker restart "$NAME"
+        ;;
+
+    auth)
+        exec "$SCRIPTS/github-auth.py" status
+        ;;
+
+    history)
+        git -C "$REPO" log --oneline --graph -20
+        ;;
+
+    help|*)
+        echo "BlackVue Production Manager"
+        echo
+        echo "Usage: blackvue COMMAND [IMAGE]"
+        echo
+        echo "  status       Show production status"
+        echo "  check        Check upstream updates"
+        echo "  update       Prepare upstream release merge"
+        echo "  build        Build current Git source"
+        echo "  test IMAGE   Test candidate Docker image"
+        echo "  deploy IMAGE Deploy with rollback protection"
+        echo "  rollback     Restore previous container"
+        echo "  push         Upload production source to GitHub"
+        echo "  logs         Follow application logs"
+        echo "  restart      Restart production container"
+        echo "  auth         Check GitHub App authentication"
+        echo "  history      Show Git commit history"
+        echo "  help         Show available commands"
+        ;;
+esac

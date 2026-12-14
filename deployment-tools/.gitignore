@@ -1,0 +1,26 @@
+# Credentials and private keys
+*.pem
+*.key
+*.env
+*.env.*
+.env
+.env.*
+*credentials*
+*private-key*
+*secret*
+*token.json
+
+# Production data
+config/
+recordings/
+playback-cache/
+backups/
+deployment/
+
+# Runtime files
+*.log
+*.db
+*.sqlite
+*.sqlite3
+__pycache__/
+*.pyc

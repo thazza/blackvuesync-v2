@@ -1,0 +1,8 @@
+[Unit]
+Description=BlackVue Sync v2 Upstream Update Check
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/blackvuesync-v2/scripts/check-updates.sh

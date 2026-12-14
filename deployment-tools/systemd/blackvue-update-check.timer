@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily BlackVue Sync v2 Update Check
+
+[Timer]
+OnCalendar=*-*-* 06:00:00 Australia/Sydney
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+
