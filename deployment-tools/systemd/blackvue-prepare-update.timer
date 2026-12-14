@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily BlackVue candidate update preparation
+
+[Timer]
+OnCalendar=*-*-* 06:10:00 Australia/Sydney
+Persistent=true
+Unit=blackvue-prepare-update.service
+
+[Install]
+WantedBy=timers.target

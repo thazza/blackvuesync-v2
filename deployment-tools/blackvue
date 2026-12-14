@@ -101,6 +101,47 @@ case "$COMMAND" in
         git -C "$REPO" log --oneline --graph -20
         ;;
 
+    prepare)
+        exec "$SCRIPTS/prepare-update.sh"
+        ;;
+
+    ready)
+        echo "=== Update Status ==="
+
+        if [[ -f "$BASE/deployment/update-status" ]]; then
+            cat "$BASE/deployment/update-status"
+        else
+            echo "Not checked"
+        fi
+
+        if [[ -f "$BASE/deployment/update-ready" ]]; then
+            mapfile -t C < "$BASE/deployment/update-ready"
+
+            echo "Release: ${C[0]}"
+            echo "Branch: ${C[1]}"
+            echo "Commit: ${C[2]}"
+            echo "Image: ${C[3]}"
+        else
+            echo "No candidate awaiting deployment."
+        fi
+        ;;
+
+    promote)
+        exec "$SCRIPTS/promote-update.sh"
+        ;;
+
+    backup-tools)
+        exec "$SCRIPTS/backup-tools.sh"
+        ;;
+
+    doctor)
+        exec "$SCRIPTS/doctor.sh"
+        ;;
+
+    cleanup)
+        exec "$SCRIPTS/cleanup.sh"
+        ;;
+
     help|*)
         echo "BlackVue Production Manager"
         echo
@@ -118,6 +159,12 @@ case "$COMMAND" in
         echo "  restart      Restart production container"
         echo "  auth         Check GitHub App authentication"
         echo "  history      Show Git commit history"
+        echo "  prepare      Prepare and test upstream updates"
+        echo "  ready        Show candidate update status"
+        echo "  promote      Approve and deploy tested update"
+        echo "  backup-tools Back up management scripts to GitHub"
+        echo "  doctor       Run system diagnostics"
+        echo "  cleanup      Report obsolete resources and storage"
         echo "  help         Show available commands"
         ;;
 esac
