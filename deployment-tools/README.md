@@ -116,3 +116,40 @@ tested and uploaded to a dedicated GitHub branch.
 Production deployment requires manual approval.
 
 The cleanup command is report-only and does not delete data.
+
+## Home Assistant MQTT monitoring
+
+The monitoring service publishes application health,
+recording storage, synchronisation activity, GitHub status,
+upstream version information and candidate build status.
+
+Installed files:
+
+    /usr/local/bin/blackvue_ha_monitor.py
+    /usr/local/bin/blackvue_update_metrics.py
+
+Required Python dependencies on Debian:
+
+    apt install python3-requests python3-paho-mqtt
+
+Restore the following protected configuration files
+from a separate secure backup:
+
+    /etc/blackvue-monitor/mqtt.env
+    /etc/blackvue-monitor/blackvue-login.json
+
+After restoring credentials and checking the server-specific
+network and filesystem settings, enable monitoring:
+
+    systemctl enable --now blackvue-ha-monitor.service
+
+Check service operation:
+
+    systemctl status blackvue-ha-monitor.service
+    journalctl -u blackvue-ha-monitor.service -n 50
+
+MQTT discovery creates entities under the existing
+BlackVue Sync LXC112 Home Assistant device.
+
+Never commit MQTT passwords, BlackVue login credentials,
+authentication tokens or private signing keys.

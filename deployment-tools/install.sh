@@ -57,6 +57,22 @@ install -m 644 \
     "$SOURCE/systemd/blackvue-prepare-update.timer" \
     /etc/systemd/system/
 
+# Home Assistant MQTT monitoring
+
+install -d -m 700 /etc/blackvue-monitor
+
+install -m 755 \
+    "$SOURCE/monitoring/blackvue_ha_monitor.py" \
+    /usr/local/bin/blackvue_ha_monitor.py
+
+install -m 644 \
+    "$SOURCE/monitoring/blackvue_update_metrics.py" \
+    /usr/local/bin/blackvue_update_metrics.py
+
+install -m 644 \
+    "$SOURCE/systemd/blackvue-ha-monitor.service" \
+    /etc/systemd/system/
+
 systemctl daemon-reload
 
 echo
