@@ -54,6 +54,22 @@ do
     install -m 644 "/etc/systemd/system/$UNIT" "$DEST/systemd/$UNIT"
 done
 
+# Home Assistant monitoring backup
+
+mkdir -p "$DEST/monitoring"
+
+install -m 755 \
+    /usr/local/bin/blackvue_ha_monitor.py \
+    "$DEST/monitoring/blackvue_ha_monitor.py"
+
+install -m 644 \
+    /usr/local/bin/blackvue_update_metrics.py \
+    "$DEST/monitoring/blackvue_update_metrics.py"
+
+install -m 644 \
+    /etc/systemd/system/blackvue-ha-monitor.service \
+    "$DEST/systemd/blackvue-ha-monitor.service"
+
 echo "Checking for possible embedded credentials..."
 
 grep -RInE \
