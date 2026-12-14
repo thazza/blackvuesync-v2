@@ -72,6 +72,46 @@ const viewer = {
   activeKey: null,
   _selectSeq: 0, // generation token: bumped per selection; stale awaits bail
 
+  _hlsPlayers: {},
+  _hlsGeneration: 0,
+
+  async attachHls(video, url, generation) {
+    const old = this._hlsPlayers[video.id];
+    if (old) { old.destroy(); delete this._hlsPlayers[video.id]; }
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    if (!url) return;
+    if (!globalThis.Hls || !globalThis.Hls.isSupported()) {
+      this.showError("HLS playback is not supported by this browser.");
+      return;
+    }
+    let result;
+    for (let i = 0; i < 150; i += 1) {
+      if (generation !== this._hlsGeneration) return;
+      const resp = await fetch("/hls/start/" + url.replace(/^\/media\//, ""));
+      if (isAuthFailure(resp)) { redirectToLogin(); return; }
+      if (!resp.ok) { this.showError("HLS conversion request failed."); return; }
+      result = await resp.json();
+      if (result.status === "error") { this.showError("HLS conversion failed. Check Docker logs."); return; }
+      if (result.status === "ready") break;
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+    if (generation !== this._hlsGeneration || result?.status !== "ready") return;
+    await new Promise(resolve => {
+      const hls = new globalThis.Hls({ enableWorker: true, maxBufferLength: 12 });
+      this._hlsPlayers[video.id] = hls;
+      let settled = false;
+      const finish = () => { if (!settled) { settled = true; resolve(); } };
+      hls.on(globalThis.Hls.Events.MANIFEST_PARSED, finish);
+      hls.on(globalThis.Hls.Events.ERROR, (_event, data) => {
+        if (data.fatal) { this.showError("HLS player error: " + data.details); finish(); }
+      });
+      hls.attachMedia(video);
+      hls.on(globalThis.Hls.Events.MEDIA_ATTACHED, () => hls.loadSource(result.url));
+    });
+  },
+
   init() {
     this.el = document.getElementById("viewer-app");
     if (!this.el) return;
@@ -262,16 +302,13 @@ const viewer = {
     const rearDir = ["R", ...seg.directions].find(
       (d) => d !== frontDir && seg.videos[d]
     );
-    this.front.src = seg.videos[frontDir];
-    if (rearDir) {
-      this.rear.src = seg.videos[rearDir];
-      this.rear.style.display = "";
-    } else {
-      this.rear.pause();
-      this.rear.removeAttribute("src");
-      this.rear.load(); // releases the previous rear stream
-      this.rear.style.display = "none";
-    }
+    const generation = ++this._hlsGeneration;
+    this.rear.style.display = rearDir ? "" : "none";
+    await Promise.all([
+      this.attachHls(this.front, seg.videos[frontDir], generation),
+      this.attachHls(this.rear, rearDir ? seg.videos[rearDir] : null, generation),
+    ]);
+    if (generation !== this._hlsGeneration || seq !== this._selectSeq) return;
     await this.loadSegmentTelemetry(seg, i);
     if (seq !== this._selectSeq) return; // superseded while telemetry loaded
     if (autoplay) {

@@ -10,6 +10,7 @@ from werkzeug.security import safe_join
 
 from blackvuesync_v2.server.auth import login_required
 from blackvuesync_v2.settings import SettingsStore
+from blackvuesync_v2.server.routes.playback import serve_video
 
 media_bp = Blueprint("media_bp", __name__, url_prefix="/media")
 
@@ -37,6 +38,9 @@ def media(relpath: str) -> Response:
     resolved = Path(joined).resolve()
     if destination not in resolved.parents or not resolved.is_file():
         abort(404)
+
+    if resolved.suffix.lower() == ".mp4":
+        return serve_video(resolved)
 
     mimetype = "image/jpeg" if resolved.suffix.lower() == ".thm" else None
     return send_from_directory(

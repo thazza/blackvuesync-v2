@@ -1,6 +1,7 @@
 """flask application factory for the blackvuesync-v2 web server."""
 
 from __future__ import annotations
+from blackvuesync_v2.server.routes.hls import hls_bp
 
 import logging
 import os
@@ -154,6 +155,7 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments,too-many-p
     app.register_blueprint(hx_camera_bp)
     app.register_blueprint(hx_sync_bp)
     app.register_blueprint(media_bp)
+    app.register_blueprint(hls_bp)
 
     @app.after_request
     def add_security_headers(response: Response) -> Response:
@@ -170,7 +172,7 @@ def create_app(  # pylint: disable=too-many-locals,too-many-arguments,too-many-p
         response.headers["Content-Security-Policy"] = csp
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
-        response.headers["Referrer-Policy"] = "same-origin"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         response.headers["Permissions-Policy"] = (
             "geolocation=(), microphone=(), camera=()"
         )
